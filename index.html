@@ -2134,7 +2134,7 @@
             <form id="addItemForm">
                 <textarea id="itemContent" rows="2" required placeholder="הדבק כאן קישור או פקודה..."></textarea>
                 <input type="text" id="itemDescription" placeholder="תיאור הפריט (מומלץ להוסיף מידע קצר)">
-                <input type="text" id="itemCategory" list="categoriesDatalist" placeholder="קטגוריה">
+                <input type="text" id="itemCategory" list="categoriesDatalist" placeholder="קטגוריה (השאר ריק לסיווג אוטומטי חכם ✨)">
                 <datalist id="categoriesDatalist"></datalist>
                 <input type="text" id="itemNote" placeholder="הערה אישית (אופציונלי)">
                 <button type="submit">הוסף למאגר</button>
@@ -5492,6 +5492,219 @@
             return div;
         }
 
+        // =========================================================================
+        // מנוע סיווג אוטומטי חכם (התאמה לקטגוריה קיימת קודם, ויצירת חדשה לפי פיענוח)
+        // =========================================================================
+        const manuallyCategorizedIds = new Set();
+
+        const SMART_CATEGORY_TOPICS = [
+            { name: 'כלי AI', keywords: ['ai', 'gpt', 'chatgpt', 'openai', 'claude', 'anthropic', 'gemini', 'groq', 'openrouter', 'midjourney', 'perplexity', 'huggingface', 'copilot', 'llm', 'prompt', 'בינה מלאכותית', 'צ\'אטבוט', 'פרומפט', 'מודל שפה'] },
+            { name: 'פיתוח וקוד', keywords: ['github', 'gitlab', 'stackoverflow', 'npm', 'firebase', 'vercel', 'netlify', 'cloudflare', 'codepen', 'docker', 'linux', 'python', 'javascript', 'typescript', 'react', 'html', 'css', 'api', 'sdk', 'repo', 'developer', 'קוד', 'פיתוח', 'תכנות', 'מאגר', 'סקריפט', 'מפתחים', 'שרת'] },
+            { name: 'צפייה ומדיה', keywords: ['youtube', 'youtu.be', 'netflix', 'disney', 'crunchyroll', 'tmdb', 'imdb', 'anime', 'movie', 'movies', 'series', 'tv', 'stream', 'streaming', 'trailer', 'vimeo', 'סרט', 'סרטים', 'סדרה', 'סדרות', 'צפייה', 'אנימה', 'מנגה', 'טריילר', 'וידאו', 'קולנוע'] },
+            { name: 'טלגרם', keywords: ['t.me', 'telegram', 'טלגרם', 'ערוץ טלגרם', 'קבוצת טלגרם', 'בוט טלגרם'] },
+            { name: 'קניות ודילים', keywords: ['amazon', 'amzn', 'aliexpress', 'ebay', 'ksp', 'ivory', 'zap', 'temu', 'shein', 'shop', 'store', 'cart', 'deal', 'coupon', 'price', 'קניות', 'חנות', 'מוצר', 'מבצע', 'דיל', 'קופון', 'מחיר', 'השוואת מחירים'] },
+            { name: 'גיימינג', keywords: ['steam', 'steampowered', 'epicgames', 'itch.io', 'nexusmods', 'gog.com', 'quest', 'xbox', 'playstation', 'nintendo', 'game', 'games', 'gaming', 'vr', 'mod', 'mods', 'משחק', 'משחקים', 'גיימינג', 'מציאות מדומה'] },
+            { name: 'תוכנות וכלים', keywords: ['download', 'apk', 'exe', 'portable', 'software', 'app', 'tool', 'tools', 'utility', 'converter', 'pdf', 'zip', 'windows', 'android', 'extension', 'chromewebstore', 'addons', 'תוכנה', 'תוכנות', 'כלי', 'כלים', 'תוסף', 'הורדה', 'אוטומציה', 'המרה'] },
+            { name: 'אבטחה ורשת', keywords: ['vpn', 'dns', 'adguard', 'ublock', 'proton', 'bitwarden', 'security', 'privacy', 'proxy', 'firewall', 'password', 'encrypt', 'אבטחה', 'פרטיות', 'חוסם פרסומות', 'פרוקסי', 'סיסמאות', 'רשת'] },
+            { name: 'מוזיקה ואודיו', keywords: ['spotify', 'soundcloud', 'bandcamp', 'music', 'audio', 'flac', 'mp3', 'podcast', 'lyrics', 'מוזיקה', 'שיר', 'שירים', 'פלייליסט', 'אודיו', 'פודקאסט'] },
+            { name: 'עיצוב וגרפיקה', keywords: ['figma', 'canva', 'unsplash', 'pexels', 'dribbble', 'behance', 'icon', 'icons', 'svg', 'font', 'fonts', 'palette', 'design', 'photo', 'image', 'עיצוב', 'גרפיקה', 'אייקון', 'תמונה', 'תמונות', 'גופן'] },
+            { name: 'טיולים ומפות', keywords: ['booking', 'agoda', 'airbnb', 'klook', 'skyscanner', 'maps', 'flight', 'hotel', 'trip', 'travel', 'japan', 'טיול', 'טיולים', 'טיסה', 'מלון', 'מפה', 'אטרקציה', 'מסלול'] },
+            { name: 'רשתות וקהילות', keywords: ['reddit', 'discord', 'twitter', 'x.com', 'facebook', 'instagram', 'whatsapp', 'forum', 'community', 'קהילה', 'פורום', 'דיסקורד', 'רשת חברתית'] },
+            { name: 'מדריכים ומידע', keywords: ['wikipedia', 'wiki', 'docs', 'documentation', 'guide', 'tutorial', 'article', 'blog', 'news', 'ynet', 'geektime', 'מדריך', 'מאמר', 'חדשות', 'ויקיפדיה', 'תיעוד', 'לימוד'] },
+            { name: 'פיננסים וצרכנות', keywords: ['bank', 'finance', 'crypto', 'stock', 'calc', 'calculator', 'currency', 'בנק', 'פיננסים', 'מחשבון', 'השקעות', 'כסף', 'מטבע'] }
+        ];
+
+        function extractRootDomain(raw) {
+            const s = String(raw || '').trim();
+            if (!s || !URL_REGEX.test(s)) return '';
+            try {
+                const u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s);
+                return u.hostname.toLowerCase().replace(/^www\./, '');
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function getExistingPublicCategories() {
+            return [...new Set(
+                state.items
+                    .map(x => String(x.category || '').trim())
+                    .filter(c => c && c !== 'כללי' && !isPrivateCategory(c))
+            )];
+        }
+
+        function matchTokenInText(haystack, token) {
+            const t = String(token || '').toLowerCase().trim();
+            if (!t || t.length < 2) return false;
+            if (/^[a-z0-9.+-]+$/i.test(t) && t.length <= 3) {
+                const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                return new RegExp(`(?:^|[^a-z0-9])${esc}(?:$|[^a-z0-9])`, 'i').test(haystack);
+            }
+            return haystack.includes(t);
+        }
+
+        function guessBestCategoryLocally(item, extraText = '', existingCatsInput = null) {
+            const existingCats = Array.isArray(existingCatsInput) ? existingCatsInput : getExistingPublicCategories();
+            const haystack = [
+                item?.content || '',
+                item?.description || '',
+                item?.note || '',
+                item?.aiSummary || '',
+                Array.isArray(item?.aiTags) ? item.aiTags.join(' ') : '',
+                extraText || ''
+            ].join(' ').toLowerCase();
+
+            const targetDomain = extractRootDomain(item?.content || '');
+            const ignoredShorteners = new Set(['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'cutt.ly', 'rb.gy']);
+
+            // 1. ניקוד כל הקטגוריות הקיימות כבר באתר (עדיפות עליונה)
+            const catScores = new Map();
+            existingCats.forEach(c => catScores.set(c, 0));
+
+            // א. התאמת דומיין זהה לפריטים שכבר קיימים בקטגוריות שלך
+            if (targetDomain && !ignoredShorteners.has(targetDomain)) {
+                const domainHitsByCat = new Map();
+                state.items.forEach(it => {
+                    if (String(it.id) === String(item?.id)) return;
+                    const cat = String(it.category || '').trim();
+                    if (!catScores.has(cat)) return;
+                    if (extractRootDomain(it.content) === targetDomain) {
+                        domainHitsByCat.set(cat, (domainHitsByCat.get(cat) || 0) + 1);
+                    }
+                });
+                domainHitsByCat.forEach((cnt, cat) => {
+                    catScores.set(cat, catScores.get(cat) + Math.min(24, 12 + (cnt - 1) * 4));
+                });
+            }
+
+            // ב. התאמה ישירה לשם הקטגוריה הקיימת
+            existingCats.forEach(cat => {
+                const cleanCat = cat.replace(/[^\u0590-\u05FFa-zA-Z0-9\s]/g, ' ').trim().toLowerCase();
+                if (!cleanCat) return;
+                if (cleanCat.length >= 2 && matchTokenInText(haystack, cleanCat)) {
+                    catScores.set(cat, catScores.get(cat) + 10);
+                } else {
+                    const words = cleanCat.split(/\s+/).filter(w => w.length >= 2);
+                    let wordHits = 0;
+                    words.forEach(w => { if (matchTokenInText(haystack, w)) wordHits++; });
+                    if (wordHits > 0) catScores.set(cat, catScores.get(cat) + wordHits * 5);
+                }
+            });
+
+            // ג. גישור נושאי — מחבר נושאים שזוהו בקישור לקטגוריה קיימת מאותו תחום (למשל "בינה מלאכותית" / "AI")
+            const topicScores = SMART_CATEGORY_TOPICS.map(topic => {
+                let score = 0;
+                topic.keywords.forEach(kw => {
+                    if (matchTokenInText(haystack, kw)) score += kw.length >= 5 ? 3 : 2;
+                });
+                return { topic, score };
+            }).filter(t => t.score > 0).sort((a, b) => b.score - a.score);
+
+            topicScores.forEach(({ topic, score }) => {
+                existingCats.forEach(cat => {
+                    const catLower = cat.toLowerCase();
+                    const catBelongsToTopic =
+                        catLower.includes(topic.name.toLowerCase()) ||
+                        topic.name.toLowerCase().includes(catLower) ||
+                        topic.keywords.some(kw => kw.length >= 2 && matchTokenInText(catLower, kw));
+                    if (catBelongsToTopic) {
+                        catScores.set(cat, catScores.get(cat) + Math.min(18, score * 3));
+                    }
+                });
+            });
+
+            // ד. דמיון לתגיות ולמילות מפתח של פריטים קיימים בכל קטגוריה (תופס גם קטגוריות אישיות ומותאמות)
+            const stopWords = new Set(['https', 'http', 'www', 'com', 'org', 'net', 'html', 'index', 'אתר', 'קישור', 'עמוד', 'פעיל', 'ותקין', 'של', 'על', 'עם', 'או', 'זה', 'הוא', 'היא', 'the', 'and', 'for', 'with']);
+            const itemTokens = new Set(
+                haystack
+                    .replace(/[^a-z0-9\u0590-\u05FF]+/g, ' ')
+                    .split(/\s+/)
+                    .filter(w => w.length >= 3 && !stopWords.has(w))
+            );
+            if (itemTokens.size > 0 && existingCats.length > 0) {
+                const catTokenCounts = new Map();
+                state.items.forEach(it => {
+                    if (String(it.id) === String(item?.id)) return;
+                    const cat = String(it.category || '').trim();
+                    if (!catScores.has(cat)) return;
+                    const siblingText = [it.description || '', (it.aiTags || []).join(' '), it.aiSummary || ''].join(' ').toLowerCase();
+                    let matches = 0;
+                    itemTokens.forEach(tok => { if (siblingText.includes(tok)) matches++; });
+                    if (matches > 0) {
+                        catTokenCounts.set(cat, Math.min(10, (catTokenCounts.get(cat) || 0) + matches));
+                    }
+                });
+                catTokenCounts.forEach((pts, cat) => {
+                    catScores.set(cat, catScores.get(cat) + pts);
+                });
+            }
+
+            let bestExisting = null;
+            let bestExistingScore = 0;
+            catScores.forEach((score, cat) => {
+                if (score > bestExistingScore) {
+                    bestExistingScore = score;
+                    bestExisting = cat;
+                }
+            });
+
+            if (bestExisting && bestExistingScore >= 5) {
+                return { category: bestExisting, source: 'existing', score: bestExistingScore };
+            }
+
+            // 2. אם אין קטגוריה קיימת מתאימה — יוצר קטגוריה חדשה ונקייה לפי הנושא שזוהה
+            if (topicScores.length > 0 && topicScores[0].score >= 2) {
+                return { category: topicScores[0].topic.name, source: 'new-topic', score: topicScores[0].score };
+            }
+
+            return { category: 'כללי', source: 'default', score: 0 };
+        }
+
+        function resolveSmartCategory(aiSuggestedRaw, item, netDiag, existingCatsInput = null) {
+            const existingCats = Array.isArray(existingCatsInput) ? existingCatsInput : getExistingPublicCategories();
+            const enrichedExtra = [netDiag?.pageTitle || '', netDiag?.metaDesc || '', netDiag?.fallbackSummary || ''].join(' ');
+            const localGuess = guessBestCategoryLocally(item, enrichedExtra, existingCats);
+
+            const cleanAi = String(aiSuggestedRaw || '')
+                .replace(/["'״׳`#*[\]{}]/g, '')
+                .replace(/^קטגוריה\s*[:\-]\s*/i, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 36);
+
+            const isUsableAi = Boolean(
+                cleanAi &&
+                cleanAi.length >= 2 &&
+                !['כללי', 'אחר', 'לא ידוע', 'ללא', 'general', 'other', 'unknown', 'none'].includes(cleanAi.toLowerCase()) &&
+                !isPrivateCategory(cleanAi)
+            );
+
+            if (isUsableAi) {
+                // אם ה-AI החזיר שם שתואם לקטגוריה קיימת (בדיוק או כמעט זהה) — משמר את השם המדויק של הקטגוריה הקיימת
+                const exactExisting = existingCats.find(c => c.toLowerCase() === cleanAi.toLowerCase());
+                if (exactExisting) return { category: exactExisting, isNew: false };
+
+                const nearExisting = existingCats.find(c => {
+                    const cl = c.toLowerCase();
+                    const al = cleanAi.toLowerCase();
+                    return cl.length >= 3 && al.length >= 3 && (cl.includes(al) || al.includes(cl));
+                });
+                if (nearExisting) return { category: nearExisting, isNew: false };
+
+                // אם יש התאמה חזקה מאוד לקטגוריה קיימת (למשל אותו דומיין שכבר סווג אצלך) — מעדיף אותה על פתיחת כפילות
+                if (localGuess.source === 'existing' && localGuess.score >= 12) {
+                    return { category: localGuess.category, isNew: false };
+                }
+
+                return { category: cleanAi, isNew: true };
+            }
+
+            return {
+                category: localGuess.category,
+                isNew: localGuess.source === 'new-topic'
+            };
+        }
+
         async function handleAdd(e) {
             e.preventDefault();
             let content = document.getElementById('itemContent').value.trim();
@@ -5505,15 +5718,26 @@
                 if (!addAnyway) { e.target.reset(); return; }
             }
 
+            const rawDescription = document.getElementById('itemDescription').value.trim();
+            const rawCategoryInput = document.getElementById('itemCategory').value.trim();
+            const rawNote = document.getElementById('itemNote').value.trim();
+            const needsAutoCategory = !rawCategoryInput;
+
             const now = nowIso();
             let newId = Date.now();
             while (state.items.some(i => String(i.id) === String(newId))) newId++;
+
+            const initialSmartGuess = needsAutoCategory
+                ? guessBestCategoryLocally({ id: newId, content, description: rawDescription, note: rawNote })
+                : null;
+            const initialCategory = rawCategoryInput || initialSmartGuess?.category || 'כללי';
+
             const newItem = {
                 id: newId,
                 content,
-                description: document.getElementById('itemDescription').value.trim(),
-                category: document.getElementById('itemCategory').value.trim() || 'כללי',
-                note: document.getElementById('itemNote').value.trim(),
+                description: rawDescription,
+                category: initialCategory,
+                note: rawNote,
                 date: now,
                 createdAt: now,
                 updatedAt: now,
@@ -5526,8 +5750,14 @@
             if (details) details.open = false;
 
             const saveRes = await saveItemToCloud(newItem);
-            
-            showToast(saveRes?.queuedOffline ? '💾 פריט נוסף מקומית (יסונכרן בחיבור הבא)' : '✅ פריט נוסף', async () => {
+
+            const addedMsg = saveRes?.queuedOffline
+                ? `💾 פריט נוסף מקומית תחת "${initialCategory}" (יסונכרן בחיבור הבא)`
+                : (needsAutoCategory && initialCategory !== 'כללי'
+                    ? `✅ פריט נוסף ושויך ל-"${initialCategory}"`
+                    : (needsAutoCategory ? '✅ פריט נוסף — מפענח ובוחר קטגוריה מתאימה...' : '✅ פריט נוסף'));
+
+            showToast(addedMsg, async () => {
                 try {
                     const uid = state.user?.uid;
                     if (!uid) return;
@@ -5546,8 +5776,8 @@
             }, 7000);
 
             const settings = getAiSettings();
-            if (settings.autoScan) {
-                setTimeout(() => scanSingleItem(newItem.id, null, false), 500);
+            if (settings.autoScan || (needsAutoCategory && navigator.onLine)) {
+                setTimeout(() => scanSingleItem(newItem.id, null, false, { autoCategorize: needsAutoCategory }), 350);
             }
         }
 
@@ -7178,6 +7408,18 @@
 
             const isManualScreenshot = Boolean(options?.manualScreenshotBase64);
             const manualHint = String(options?.manualHint || '').trim();
+            const shouldAutoCategorize = Boolean(options?.autoCategorize) && !manuallyCategorizedIds.has(id);
+            const existingPublicCats = shouldAutoCategorize ? getExistingPublicCategories() : [];
+            let categoryWasUpdated = false;
+            const applyAutoCategoryIfNeeded = (ci, netDiagObj, aiSuggestedRaw = null) => {
+                if (!shouldAutoCategorize || !ci || manuallyCategorizedIds.has(ci.id)) return;
+                const resolved = resolveSmartCategory(aiSuggestedRaw, ci, netDiagObj, existingPublicCats);
+                if (resolved.category && resolved.category !== ci.category) {
+                    ci.category = resolved.category;
+                    categoryWasUpdated = true;
+                    scanLog.step('Auto-Category', `שויך אוטומטית לקטגוריה: "${resolved.category}" (${resolved.isNew ? 'קטגוריה חדשה' : 'קטגוריה קיימת'})`, 'ok');
+                }
+            };
             const modeLabel = isManualScreenshot
                 ? '📸 תמונת מסך ידנית'
                 : (overrideProvider === 'fast-status' ? '📡 בדיקה מהירה' : (overrideProvider || '🤖 סריקה מלאה'));
@@ -7293,6 +7535,7 @@
                             if (netDiag.tags && netDiag.tags.length > 0) ci.aiTags = netDiag.tags;
                             ci.aiModel = '📡 אימות שרת ורשת';
                         }
+                        applyAutoCategoryIfNeeded(ci, netDiag, null);
                         ci.updatedAt = nowIso();
                         shouldSave = true;
                         scanLog.step('Fast Exit', `הוחלט סטטוס סופי=${newStatus} (HTTP ${ci.httpCode ?? 'N/A'}) ללא צורך ב-AI`, newStatus === 'active' ? 'ok' : 'warn');
@@ -7347,6 +7590,7 @@
                         ci.aiSummary = netDiag.fallbackSummary || ci.description || `הקישור ${domain} פעיל ותקין.`;
                         if (netDiag.tags?.length) ci.aiTags = netDiag.tags;
                         ci.aiModel = '📡 אבחון רשת מאומת';
+                        applyAutoCategoryIfNeeded(ci, netDiag, null);
                         ci.updatedAt = nowIso();
                         shouldSave = true;
                         scanLog.finish(ci.siteStatus, ci.aiModel, ci.aiSummary);
@@ -7397,9 +7641,14 @@ STRICT RULES:
   - NEVER write excuses like "לא ניתן לאמת", "הסריקה הפיזית נחסמה", "אינו קיים", or "ללא טקסט תיאור נוסף".
 3. ZERO HEDGING OR GUESSING WORDS:
   - NEVER write "ככל הנראה", "כנראה", "נראה כי", "בהתבסס על שם הדומיין", "אולי", "ייתכן", "עשוי להציע", or "לא התקבל מספיק תוכן".
-4. Keep brand names, software names, and technical terms in ENGLISH.
-5. Return ONLY valid JSON (no markdown fences):
-{"visualStatus": "active", "summary": "תיאור עובדתי, מדויק, עשיר וברור בעברית (2 משפטים) המסביר מה האתר או ערוץ/בוט הטלגרם עושה", "tags": ["#תגית1", "#תגית2", "#תגית3"]}`;
+4. Keep brand names, software names, and technical terms in ENGLISH.${shouldAutoCategorize ? `
+5. SMART AUTO-CATEGORIZATION (REQUIRED):
+  - Existing categories currently in the user's site: ${existingPublicCats.length ? JSON.stringify(existingPublicCats) : '[]'}
+  - First, check if ANY of the existing categories above genuinely fits this link based on its decoded purpose/description. If one fits, you MUST return that EXACT category string in "suggestedCategory".
+  - NEVER force an unrelated existing category, and NEVER return "כללי" or any private category if a specific topic fits.
+  - Only if NONE of the existing categories fit well, invent a short, clean, natural Hebrew category name (1-3 words, e.g., "כלי AI", "פיתוח וקוד", "צפייה ומדיה", "תוכנות וכלים", "קניות ודילים", "גיימינג", "טלגרם", "אבטחה ורשת", "עיצוב וגרפיקה") that matches the link's description.` : ''}
+${shouldAutoCategorize ? '6' : '5'}. Return ONLY valid JSON (no markdown fences):
+{"visualStatus": "active", "summary": "תיאור עובדתי, מדויק, עשיר וברור בעברית (2 משפטים) המסביר מה האתר או ערוץ/בוט הטלגרם עושה", "tags": ["#תגית1", "#תגית2", "#תגית3"]${shouldAutoCategorize ? ', "suggestedCategory": "שם הקטגוריה הקיימת המתאימה ביותר או קטגוריה חדשה קצרה בעברית"' : ''}}`;
 
                 const parseAiResponsePayload = (rawText, allowPlainTextFallback = false) => {
                     if (!rawText || typeof rawText !== 'string') return null;
@@ -7665,6 +7914,7 @@ STRICT RULES:
                         : [];
                     ci.aiTags = aiTagsClean.length > 0 ? aiTagsClean : (netDiag.tags || []);
                     ci.aiModel = `${usedModelName} ✓`;
+                    applyAutoCategoryIfNeeded(ci, netDiag, parsedResult.suggestedCategory);
                     shouldSave = true;
                     scanLog.finish(ci.siteStatus, ci.aiModel, ci.aiSummary);
                 } else if (isManualScreenshot) {
@@ -7676,6 +7926,7 @@ STRICT RULES:
                     ci.aiSummary = netDiag.fallbackSummary || ci.description || `הקישור ${domain} פעיל וזמין ברשת.`;
                     if (netDiag.tags && netDiag.tags.length > 0) ci.aiTags = netDiag.tags;
                     ci.aiModel = '🛡️ אימות עובדתי ישיר';
+                    applyAutoCategoryIfNeeded(ci, netDiag, null);
                     shouldSave = true;
                     scanLog.step('Fallback', `לא התקבל פלט AI מאומת (${verification.reason}) — נשמר תיאור גיבוי`, 'warn');
                     scanLog.finish(ci.siteStatus, ci.aiModel, ci.aiSummary);
@@ -7691,12 +7942,21 @@ STRICT RULES:
                 if (ci) {
                     ci.isScanning = false;
                     if (isSingleManualScan) ci._keepExpanded = true;
-                    updateCardInPlace(id);
                     if (shouldSave && !scanController.isAborted) {
                         await saveItemToCloud(ci);
                     }
+                    if (categoryWasUpdated) {
+                        invalidateItemsMeta();
+                        updateCategoryDropdowns();
+                        renderList();
+                        if (!scanToastIsError) {
+                            scanSuccessToast = `✅ פוענח ושויך אוטומטית לקטגוריה: "${ci.category}"`;
+                        }
+                    } else {
+                        updateCardInPlace(id);
+                    }
                     if (isSingleManualScan && !scanController.isAborted) {
-                        showToast(scanSuccessToast, null, scanToastIsError ? 4500 : 2800, 'single-scan-toast', scanToastIsError);
+                        showToast(scanSuccessToast, null, scanToastIsError ? 4500 : 3200, 'single-scan-toast', scanToastIsError);
                     }
                 }
             }
@@ -7900,6 +8160,7 @@ STRICT RULES:
             const contentChanged = (item.content || '').trim() !== content;
             const categoryChanged = prevCategory !== newCategory;
 
+            if (categoryChanged) manuallyCategorizedIds.add(id);
             Object.assign(item, {
                 content,
                 description: document.getElementById('editItemDescription').value.trim(),
