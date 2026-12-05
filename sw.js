@@ -1,5 +1,5 @@
-// גרסה 7.0 (Self-Healing & Auth-Safe)
-const CACHE_NAME = 'LinkManager-v7.0-MaxOptimized';
+// גרסה 7.1 (Self-Healing & Auth-Safe)
+const CACHE_NAME = 'LinkManager-v7.1-MaxOptimized';
 
 const urlsToCache = [
   '/',
