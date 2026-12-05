@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <meta name="theme-color" content="#0f172a">
     <title>MH Link Manager Pro</title>
+    <meta name="author" content="מאיר חדד (Meir Hadad)">
+    <meta name="copyright" content="© כל הזכויות שמורות למאיר חדד (Meir Hadad). אין להעתיק או לעשות שימוש ללא אישור מראש.">
     
     <link rel="manifest" href="/manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
@@ -646,17 +648,120 @@
         }
         .toast-progress.animating { animation: countdown linear forwards; }
 
-        #scrollTopBtn {
-            position: fixed; bottom: 28px; right: 20px;
-            width: 46px; height: 46px; border-radius: 50%;
-            background: var(--primary-color); color: white;
-            border: none; font-size: 20px; cursor: pointer;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.35); z-index: 9300;
-            opacity: 0; visibility: hidden;
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            display: flex; align-items: center; justify-content: center;
+        /* Smart Scroll Up / Down Dock (כמו ב-MH-LIFEWISE) */
+        .scroll-dock {
+            position: fixed;
+            bottom: 22px;
+            right: 16px;
+            z-index: 9300;
+            opacity: 0.86;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(96, 165, 250, 0.48);
+            border-radius: 999px;
+            padding: 5px;
+            gap: 3px;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+            transition: opacity 0.25s ease, transform 0.25s ease;
         }
-        #scrollTopBtn.show { opacity: 1; visibility: visible; }
+        body:not(.dark-mode) .scroll-dock {
+            background: rgba(255, 255, 255, 0.94);
+            border-color: rgba(0, 102, 204, 0.38);
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+        }
+        .scroll-dock:hover { opacity: 1; }
+        .scroll-dock.is-hidden { opacity: 0; pointer-events: none; transform: translateY(10px); }
+        .scroll-btn {
+            width: 40px; height: 40px; border-radius: 50%; border: none;
+            background: transparent; color: var(--primary-color);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: background 0.22s ease, color 0.22s ease, transform 0.22s ease;
+        }
+        .scroll-btn:hover { background: var(--primary-color); color: #ffffff; transform: scale(1.06); }
+        .scroll-btn[hidden], .scroll-dock-divider[hidden] { display: none !important; }
+        .scroll-dock-divider { width: 22px; height: 1px; background: rgba(96, 165, 250, 0.38); }
+        body:has(#trashModal.open) .scroll-dock,
+        body:has(#legalNoticeModal.open) .scroll-dock,
+        body:has(.edit-modal-wrap[style*="flex"]) .scroll-dock {
+            opacity: 0; pointer-events: none;
+        }
+        @media (max-width: 720px) {
+            .scroll-dock { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); right: 12px; padding: 4px; }
+            .scroll-btn { width: 36px; height: 36px; }
+        }
+
+        /* Minimal Legal Copyright Footer & Modal */
+        .site-footer {
+            margin-top: 22px;
+            padding: 10px 8px 12px;
+            border-top: 1px solid var(--glass-border);
+            text-align: center;
+        }
+        .site-footer-inner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px 12px;
+            flex-wrap: wrap;
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+            opacity: 0.88;
+        }
+        .footer-legal-link {
+            background: none;
+            border: none;
+            padding: 0;
+            color: var(--primary-color);
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+        .footer-legal-link:hover { opacity: 1; }
+        @media screen and (max-width: 900px) {
+            body.pre-login-screen > .site-footer {
+                grid-row: 4;
+                margin-top: 2px;
+                padding: 4px 6px;
+                border-top: none;
+            }
+            body.pre-login-screen > .site-footer .site-footer-inner {
+                font-size: 0.7rem;
+            }
+        }
+
+        #legalNoticeModal {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68);
+            z-index: 9600; display: none; justify-content: center; align-items: center;
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); padding: 14px;
+        }
+        #legalNoticeModal.open { display: flex; }
+        .legal-modal-box {
+            background: var(--glass-bg); border: 1px solid var(--glass-border);
+            border-radius: 18px; width: 100%; max-width: 500px; max-height: 88vh;
+            display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+        .legal-notice-card {
+            background: rgba(96, 165, 250, 0.08);
+            border: 1px solid rgba(96, 165, 250, 0.32);
+            border-right: 4px solid var(--primary-color);
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 0.9rem;
+            line-height: 1.65;
+            color: var(--text-primary);
+        }
+        .legal-divider {
+            border: none; border-top: 1px solid var(--glass-border); margin: 11px 0;
+        }
 
         .btn-reload {
             padding: 4px 9px; margin-right: 4px; cursor: pointer;
@@ -2303,8 +2408,48 @@
         </div>
     </div>
 
+    <!-- Minimal Legal Copyright Footer -->
+    <footer class="site-footer" id="siteFooter">
+        <div class="site-footer-inner">
+            <span>© <span id="footerCopyrightYear">2026</span> מאיר חדד — כל הזכויות שמורות. העתקה או שימוש ללא רשות אסורים.</span>
+            <button type="button" id="openLegalModalBtn" class="footer-legal-link">תנאי שימוש וזכויות ⚖️</button>
+        </div>
+    </footer>
+
+    <!-- Copyright & Terms Notice Modal (קופץ פעם אחת למבקר חדש — לא קופץ לאדמין) -->
+    <div id="legalNoticeModal" role="dialog" aria-modal="true" aria-label="זכויות יוצרים ותנאי שימוש">
+        <div class="legal-modal-box">
+            <div class="modal-header">
+                <h3 style="margin:0; font-size:1.05rem;">⚖️ זכויות יוצרים ותנאי שימוש — MH Link Manager Pro</h3>
+                <button type="button" id="legalCloseXBtn" class="modal-close-pill" title="סגור" hidden>✖</button>
+            </div>
+            <div class="modal-body">
+                <div class="legal-notice-card">
+                    <p style="margin-top:0;"><strong>© כל הזכויות שמורות למאיר חדד (Meir Hadad).</strong></p>
+                    <p>האתר <strong>MH Link Manager Pro</strong>, לרבות המבנה, העיצוב, הקוד, הכלים והמערכת שבו, שייכים לבעל האתר ומוגנים בזכויות יוצרים. <strong>אין להעתיק, לשכפל, לפרסם מחדש, להפיץ או לעשות שימוש מסחרי או ציבורי בכל חלק מהאתר ותוכנו ללא רשות מפורשת מראש.</strong></p>
+                    <hr class="legal-divider">
+                    <p style="margin-bottom:0;"><strong>⚠️ הבהרת אחריות:</strong> כל שימוש במערכת ובכלים המוצעים בה הוא על אחריות המשתמש בלבד. בעל האתר אינו נושא בכל אחריות לכל נזק, תקלה, אובדן מידע או תוצאה אחרת שתנבע מהשימוש בו.</p>
+                </div>
+            </div>
+            <div style="padding:12px 16px; border-top:1px solid var(--glass-border); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="legalAdminLoginBtn" class="btn-action-sm">🔐 בעל האתר? התחבר</button>
+                <button type="button" id="legalAcceptBtn" class="btn-save" style="padding:9px 16px; border-radius:9px; cursor:pointer; font-weight:bold;">✅ הבנתי ומאשר/ת כניסה</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast-container"></div>
-    <button id="scrollTopBtn" title="גלול למעלה">☝️</button>
+
+    <!-- Smart Scroll Up / Down Dock (כמו ב-MH-LIFEWISE) -->
+    <div class="scroll-dock is-hidden" id="scroll-dock" aria-label="ניווט מהיר בדף">
+        <button type="button" class="scroll-btn" id="scroll-top-btn" title="גלילה לראש הדף" aria-label="גלילה לראש הדף">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+        <span class="scroll-dock-divider" id="scroll-dock-divider" aria-hidden="true"></span>
+        <button type="button" class="scroll-btn" id="scroll-bottom-btn" title="גלילה לתחתית הדף" aria-label="גלילה לתחתית הדף">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+    </div>
 
     <div id="manualShotModal" class="edit-modal-wrap">
         <div class="edit-modal-box" style="max-width:480px;">
@@ -2590,6 +2735,136 @@
                 db = getFirestore(app);
             }
         } catch (e) { console.error('[Firebase] Init Error:', e); }
+        const LEGAL_ACK_KEY = 'mhlmp_legal_ack_v1';
+        const ADMIN_KNOWN_KEY = 'mhlmp_admin_known_v1';
+        const SCROLL_Y_KEY = 'mhlmp_scroll_y_v1';
+
+        let updateScrollDockFn = () => {};
+        let pendingRestoreScrollY = 0;
+        let restoreScrollGuardUntil = 0;
+
+        function initSmartScrollDock() {
+            const dock = document.getElementById('scroll-dock');
+            const upBtn = document.getElementById('scroll-top-btn');
+            const downBtn = document.getElementById('scroll-bottom-btn');
+            const divider = document.getElementById('scroll-dock-divider');
+            if (!dock || !upBtn || !downBtn) return;
+
+            const updateDock = () => {
+                const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                if (maxScroll < 240) { dock.classList.add('is-hidden'); return; }
+                const y = window.scrollY;
+                const showUp = y > 150;
+                const showDown = y < maxScroll - 150;
+                if (!showUp && !showDown) { dock.classList.add('is-hidden'); return; }
+                dock.classList.remove('is-hidden');
+                upBtn.hidden = !showUp;
+                downBtn.hidden = !showDown;
+                if (divider) divider.hidden = !(showUp && showDown);
+            };
+
+            updateScrollDockFn = updateDock;
+            upBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+            downBtn.onclick = () => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+            window.addEventListener('scroll', updateDock, { passive: true });
+            window.addEventListener('resize', updateDock, { passive: true });
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(updateDock).observe(document.body);
+            }
+            setTimeout(updateDock, 200);
+        }
+
+        function tryRestoreSavedScroll() {
+            if (pendingRestoreScrollY <= 0) return;
+            if (Date.now() > restoreScrollGuardUntil) {
+                pendingRestoreScrollY = 0;
+                return;
+            }
+            const targetY = pendingRestoreScrollY;
+            requestAnimationFrame(() => {
+                // טוען עוד אצוות כרטיסים אם המיקום השמור עמוק יותר מ-40 הפריטים הראשונים
+                let guard = 0;
+                while (progressiveRenderState && document.documentElement.scrollHeight < targetY + window.innerHeight && guard < 25) {
+                    appendNextRenderBatch();
+                    guard++;
+                }
+                requestAnimationFrame(() => {
+                    if (pendingRestoreScrollY <= 0) return;
+                    window.scrollTo({ top: targetY, behavior: 'instant' });
+                    updateScrollDockFn();
+                });
+            });
+        }
+
+        function initScrollMemory() {
+            if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+            try {
+                const savedY = Math.max(0, Number(localStorage.getItem(SCROLL_Y_KEY)) || 0);
+                if (savedY > 0) {
+                    pendingRestoreScrollY = savedY;
+                    restoreScrollGuardUntil = Date.now() + 5000;
+                }
+            } catch (_) {}
+
+            let scrollSaveTimer = null;
+            const persistScroll = (force = false) => {
+                if (!state.user) return;
+                if (!force && pendingRestoreScrollY > 0 && Date.now() < restoreScrollGuardUntil) return;
+                try { localStorage.setItem(SCROLL_Y_KEY, String(Math.max(0, Math.round(window.scrollY || 0)))); } catch (_) {}
+            };
+            const cancelRestore = () => {
+                if (pendingRestoreScrollY > 0) {
+                    pendingRestoreScrollY = 0;
+                    restoreScrollGuardUntil = 0;
+                }
+            };
+            window.addEventListener('wheel', cancelRestore, { passive: true });
+            window.addEventListener('touchmove', cancelRestore, { passive: true });
+            window.addEventListener('scroll', () => {
+                clearTimeout(scrollSaveTimer);
+                scrollSaveTimer = setTimeout(() => persistScroll(false), 150);
+            }, { passive: true });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') persistScroll(true);
+            });
+            window.addEventListener('pagehide', () => persistScroll(true));
+        }
+
+        function initCopyrightAndLegal() {
+            const yr = document.getElementById('footerCopyrightYear');
+            if (yr) yr.textContent = String(new Date().getFullYear());
+
+            const modal = document.getElementById('legalNoticeModal');
+            const closeX = document.getElementById('legalCloseXBtn');
+
+            document.getElementById('openLegalModalBtn')?.addEventListener('click', () => {
+                if (closeX) closeX.hidden = false;
+                modal?.classList.add('open');
+            });
+            closeX?.addEventListener('click', () => modal?.classList.remove('open'));
+            document.getElementById('legalAcceptBtn')?.addEventListener('click', () => {
+                try { localStorage.setItem(LEGAL_ACK_KEY, '1'); } catch (_) {}
+                modal?.classList.remove('open');
+            });
+            document.getElementById('legalAdminLoginBtn')?.addEventListener('click', () => {
+                modal?.classList.remove('open');
+                cloudLogin();
+            });
+            modal?.addEventListener('click', (e) => {
+                if (e.target === modal && localStorage.getItem(LEGAL_ACK_KEY) === '1') {
+                    modal.classList.remove('open');
+                }
+            });
+
+            setTimeout(() => {
+                if (state.user && isAdminEmail(state.user.email)) return;
+                if (localStorage.getItem(ADMIN_KNOWN_KEY) === '1') return;
+                if (localStorage.getItem(LEGAL_ACK_KEY) === '1') return;
+                if (closeX) closeX.hidden = true;
+                modal?.classList.add('open');
+            }, 1500);
+        }
+
         function bootApp() {
             try {
                 const lastUid = localStorage.getItem('mh_last_uid');
@@ -2600,7 +2875,9 @@
             initTheme();
             setupEventListeners();
             setupFirebaseListeners();
-            setupScrollToTop();
+            initSmartScrollDock();
+            initScrollMemory();
+            initCopyrightAndLegal();
             setupScanDockControls();
             
             getRedirectResult(auth).then(result => {
@@ -3198,7 +3475,7 @@
             window._mhApprovedBatchCap = null;
             stopAllCloudListeners();
             try { clearSessionFilters(); } catch (_) {}
-            try { localStorage.removeItem('mh_has_session'); localStorage.removeItem('mh_last_uid'); } catch (_) {}
+            try { localStorage.removeItem('mh_has_session'); localStorage.removeItem('mh_last_uid'); localStorage.removeItem(SCROLL_Y_KEY); } catch (_) {}
             try { authBroadcast?.postMessage('logout'); } catch (_) {}
             try { await mhFastCache.wipeAll(); } catch (_) {}
             try { await signOut(auth); } catch (_) {}
@@ -3507,6 +3784,11 @@
             // סגירה מדורגת במקש Escape: מודלים -> תפריטים -> מצב בחירה מרובה
             window.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape') return;
+                const legalModal = document.getElementById('legalNoticeModal');
+                if (legalModal?.classList.contains('open')) {
+                    if (localStorage.getItem(LEGAL_ACK_KEY) === '1') legalModal.classList.remove('open');
+                    return;
+                }
                 const openEditModals = [...document.querySelectorAll('.edit-modal-wrap')]
                     .filter(m => getComputedStyle(m).display !== 'none');
                 if (openEditModals.length > 0) {
@@ -4483,7 +4765,8 @@
                     if (isAdmin) {
                         if (state.unsubAccess) { state.unsubAccess(); state.unsubAccess = null; }
                         state.accessState = 'approved';
-                        try { localStorage.setItem('mh_has_session', '1'); } catch (_) {}
+                        try { localStorage.setItem('mh_has_session', '1'); localStorage.setItem(ADMIN_KNOWN_KEY, '1'); } catch (_) {}
+                        document.getElementById('legalNoticeModal')?.classList.remove('open');
                         updateAdminUsersBadge();
                         handleLockScreen(true, 'approved');
                         startUserDataSubscriptions(user);
@@ -5306,6 +5589,8 @@
                 currentGrid: null
             };
             appendNextRenderBatch();
+            tryRestoreSavedScroll();
+            setTimeout(updateScrollDockFn, 120);
         }
 
         function detectPlatformBadge(content) {
